@@ -1,0 +1,208 @@
+<!doctype html>
+<!-- JET SL+ 閃避挑戰（三陽官網改版打樣的小遊戲，提案用，非官方）｜2026-12-17
+     原創三車道無盡騎乘：左右換道閃台灣路上的突發狀況、吃金幣、越騎越快。全程式畫，不用外部素材。 -->
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>JET SL+ 閃避挑戰（提案打樣）</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@500;900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#e4002b}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#05040a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+body{font-family:"Noto Sans TC",sans-serif;color:#f3f1f5}
+canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:14px 18px;pointer-events:none;font-family:"Barlow Condensed",sans-serif}
+.hud .big{font-size:40px;font-weight:700;line-height:1}.hud small{font-size:14px;opacity:.65;letter-spacing:.15em;display:block}
+.hud .r{text-align:right}
+.toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);font-weight:900;font-size:28px;color:#fff;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+.panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 50% 40%,rgba(30,20,45,.82),rgba(5,4,10,.95));padding:24px}
+.panel.hide{display:none}
+.kicker{font:700 16px "Barlow Condensed";letter-spacing:.35em;opacity:.7}
+.panel h1{font-size:clamp(40px,7vw,80px);font-weight:900;margin:8px 0 6px}
+.panel h1 b{color:var(--red)}
+.panel p{opacity:.8;line-height:1.7;margin:6px 0}
+.panel .score{font:700 clamp(64px,12vw,120px)/1 "Barlow Condensed";margin:10px 0}
+.btn{margin-top:22px;padding:16px 46px;font-size:20px;font-weight:900;color:#fff;background:var(--red);border:0;border-radius:2px;cursor:pointer;font-family:inherit}
+.keys{margin-top:18px;font-size:14px;opacity:.6}
+.list{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:16px 0 4px;font-size:14px}
+.list span{border:1px solid rgba(255,255,255,.25);padding:6px 10px;border-radius:2px}
+.note{position:fixed;bottom:8px;left:0;right:0;text-align:center;font-size:11px;opacity:.35;pointer-events:none}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="hud"><div><small>DISTANCE</small><span class="big" id="dist">0</span><span style="font-size:18px"> m</span></div>
+<div class="r"><small>COINS</small><span class="big" id="coin">0</span><br><small id="spd" style="margin-top:6px">0 km/h</small></div></div>
+<div class="toast" id="toast"></div>
+<div class="panel" id="start">
+ <div class="kicker">SYM・JET SL+ 158</div>
+ <h1>雨夜<b>閃避</b>挑戰</h1>
+ <p>騎上 JET，在三個車道之間左右閃。<br>路上會突然出現：開車門、走出來的行人、亂切車道的車、三角錐。<br>吃金幣、騎越遠越快，沒有終點，看你能騎多遠。</p>
+ <div class="list"><span>🚪 開門殺</span><span>🚶 路邊衝出來</span><span>🚗 不打方向燈切過來</span><span>🔶 三角錐</span><span>🪙 金幣</span></div>
+ <button class="btn" id="go">開始騎</button>
+ <div class="keys">電腦：← → 或 A D 換道　｜　手機：左右滑或點畫面左右邊</div>
+</div>
+<div class="panel hide" id="over">
+ <div class="kicker" id="why">撞到了</div>
+ <div class="score" id="final">0 m</div>
+ <p id="detail"></p>
+ <p id="best" style="opacity:.6"></p>
+ <button class="btn" id="again">再騎一次</button>
+</div>
+<div class="note">提案打樣，非三陽官方遊戲</div>
+<script>
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+let W,H,DPR,HZ,F;const CAMH=3.4,PZ=4.6,LANE=2.3;
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0);
+ HZ=H*0.34;F=(H*0.9-HZ)*PZ/CAMH;}
+addEventListener('resize',resize);resize();
+// 投影：世界座標 x（公尺，右正）、z（離鏡頭公尺）
+function P(x,z){const s=F/z;return{x:W/2+x*s*(W<700?0.62:1),y:HZ+CAMH*s,s:s*(W<700?0.62:1)};}
+const $=id=>document.getElementById(id);
+let st='start',t=0,dist=0,coins=0,speed=0,lane=0,px=0,objs=[],spawnT=0,coinT=0,shake=0,best=+(localStorage.jetBest||0),lastTs=0,rain=[],lights=[],dash=0,why='';
+for(let i=0;i<140;i++)rain.push({x:Math.random(),y:Math.random(),l:8+Math.random()*16,v:.9+Math.random()*.6});
+for(let i=0;i<40;i++)lights.push({side:i%2?1:-1,z:6+i*4,c:Math.random()<.5?'#ffb35c':(Math.random()<.5?'#dfe9ff':'#7cffc4')});
+function toast(s){const e=$('toast');e.textContent=s;e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity=0,900);}
+function reset(){t=0;dist=0;coins=0;speed=14;lane=0;px=0;objs=[];spawnT=1.2;coinT=.6;shake=0;}
+// 障礙物種類
+const TYPES=[
+ {k:'door',w:1.9,name:'開門殺',msg:'路邊停車突然開車門！'},
+ {k:'walker',w:.7,name:'路邊衝出來',msg:'行人突然從車縫走出來！'},
+ {k:'cutter',w:1.9,name:'亂切車道',msg:'前車沒打方向燈就切過來！'},
+ {k:'cone',w:.7,name:'三角錐',msg:'施工三角錐沒看到！'}];
+function spawn(){const lvl=Math.min(1,dist/3000);const r=Math.random();let ty=r<.3?TYPES[0]:r<.55?TYPES[1]:r<.8?TYPES[2]:TYPES[3];
+ const ln=[-1,0,1][Math.floor(Math.random()*3)];const z=70;
+ const o={ty,ln,x:ln*LANE,z,hit:false,phase:0};
+ if(ty.k==='door'){o.side=ln<=0?-1:1;o.x=ln*LANE;o.trig=16+Math.random()*8;} // 開門：車停在該車道，靠近時門往內開，擋到旁邊車道
+ if(ty.k==='walker'){o.dir=Math.random()<.5?1:-1;o.x=-o.dir*4.2;o.trig=22+Math.random()*10;o.walk=0;}
+ if(ty.k==='cutter'){o.to=Math.max(-1,Math.min(1,ln+(Math.random()<.5?1:-1)));o.trig=20+Math.random()*10;o.vz=speed*.45;}
+ objs.push(o);
+ // 難度高時偶爾同時兩個
+ if(Math.random()<lvl*.45){const ln2=[-1,0,1].filter(v=>v!==ln)[Math.floor(Math.random()*2)];objs.push({ty:TYPES[3],ln:ln2,x:ln2*LANE,z:z+6,hit:false});}
+}
+function spawnCoins(){const ln=[-1,0,1][Math.floor(Math.random()*3)];for(let i=0;i<5;i++)objs.push({coin:1,x:ln*LANE,z:70+i*3.2,ln});}
+function move(d){if(st!=='play')return;lane=Math.max(-1,Math.min(1,lane+d));}
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')move(-1);if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')move(1);if((e.key===' '||e.key==='Enter')&&st!=='play')begin();});
+let tx=null;addEventListener('touchstart',e=>{tx=e.touches[0].clientX;},{passive:true});
+addEventListener('touchend',e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx;if(Math.abs(dx)>30)move(dx>0?1:-1);else move(tx<W/2?-1:1);tx=null;},{passive:true});
+function begin(){reset();st='play';$('start').classList.add('hide');$('over').classList.add('hide');}
+$('go').onclick=begin;$('again').onclick=begin;
+function crash(o){st='over';shake=1;why=o.ty.msg;const d=Math.floor(dist);if(d>best){best=d;localStorage.jetBest=d;}
+ setTimeout(()=>{$('why').textContent=o.ty.msg;$('final').textContent=d+' m';$('detail').textContent='金幣 '+coins+' 枚　最高時速 '+Math.round(speed*3.6)+' km/h';$('best').textContent='你的最佳紀錄 '+best+' m';$('over').classList.remove('hide');},650);}
+function update(dt){
+ if(st==='play'){t+=dt;speed=Math.min(42,14+t*.55);dist+=speed*dt;
+  spawnT-=dt;coinT-=dt;const gap=Math.max(.55,1.5-t*.018);
+  if(spawnT<=0){spawn();spawnT=gap*(0.7+Math.random()*.6);} if(coinT<=0){spawnCoins();coinT=2.2+Math.random()*1.5;}}
+ const v=st==='play'?speed:speed*0.0;
+ px+=(lane*LANE-px)*Math.min(1,dt*12);
+ dash=(dash+v*dt)%6;
+ lights.forEach(l=>{l.z-=v*dt;if(l.z<2)l.z+=160;});
+ for(const o of objs){
+  if(o.ty&&o.ty.k==='cutter'){o.z-=(v-o.vz)*dt;}else o.z-=v*dt;
+  if(o.ty&&o.ty.k==='door'&&o.z<o.trig)o.phase=Math.min(1,o.phase+dt*3.2);
+  if(o.ty&&o.ty.k==='walker'&&o.z<o.trig){o.walk+=dt;o.x+=o.dir*dt*2.6;}
+  if(o.ty&&o.ty.k==='cutter'&&o.z<o.trig){o.x+=(o.to*LANE-o.x)*Math.min(1,dt*2.2);}
+  // 碰撞：在騎士附近的深度
+  if(st==='play'&&o.z<PZ+1.1&&o.z>PZ-1.0&&!o.hit){
+   if(o.coin){if(Math.abs(o.x-px)<1.0){o.hit=true;coins++;}}
+   else{let half=o.ty.w/2;let cx=o.x;
+    if(o.ty.k==='door'){const doorW=1.15*o.phase;cx=o.x-o.side*(0.95+doorW/2);half=Math.max(half,0)+0;const carHit=Math.abs(o.x-px)<0.95+.35;const doorHit=o.phase>.3&&Math.abs(cx-px)<doorW/2+.35;if(carHit||doorHit){o.hit=true;crash(o);} }
+    else if(Math.abs(cx-px)<half+.38){o.hit=true;crash(o);} }
+  }
+ }
+ objs=objs.filter(o=>o.z>1.2&&!(o.coin&&o.hit));
+ rain.forEach(r=>{r.y+=r.v*dt*1.6;r.x-=dt*.08;if(r.y>1){r.y=0;r.x=Math.random()*1.1;}});
+ shake=Math.max(0,shake-dt*1.8);
+ $('dist').textContent=Math.floor(dist);$('coin').textContent=coins;$('spd').textContent=Math.round(speed*3.6)+' km/h';
+}
+// ---------- 畫 ----------
+function sky(){const gr=g.createLinearGradient(0,0,0,HZ);gr.addColorStop(0,'#07060d');gr.addColorStop(1,'#1d1626');g.fillStyle=gr;g.fillRect(0,0,W,HZ+2);
+ // 遠方城市和 101
+ g.fillStyle='#0c0a14';let x=0;const seed=7;for(let i=0;x<W;i++){const w=30+((i*seed*37)%60),h=40+((i*53)%110);g.fillRect(x,HZ-h,w,h);x+=w+4;}
+ const tx=W*0.56,base=HZ;g.fillStyle='#11101a';for(let i=0;i<8;i++){const w=26-i*1.4,y=base-60-i*22;g.beginPath();g.moveTo(tx-w,y+22);g.lineTo(tx+w,y+22);g.lineTo(tx+w*.8,y);g.lineTo(tx-w*.8,y);g.fill();}
+ g.fillRect(tx-30,base-60,60,60);g.fillRect(tx-2,base-260,4,40);
+ g.fillStyle='rgba(120,200,255,.55)';for(let i=0;i<8;i++)g.fillRect(tx-12+i%2*12,base-50-i*22,10,2);
+ const hz=g.createRadialGradient(W/2,HZ,0,W/2,HZ,W*.6);hz.addColorStop(0,'rgba(255,170,90,.18)');hz.addColorStop(1,'rgba(255,170,90,0)');g.fillStyle=hz;g.fillRect(0,0,W,H);}
+function road(){
+ const far=P(0,90),near=P(0,1.3);
+ const gr=g.createLinearGradient(0,HZ,0,H);gr.addColorStop(0,'#15121b');gr.addColorStop(1,'#0b0a10');g.fillStyle=gr;g.fillRect(0,HZ,W,H-HZ);
+ // 路面
+ const L=-LANE*1.5-1.2,R=LANE*1.5+1.2;const a=P(L,90),b=P(R,90),c=P(R,1.3),d=P(L,1.3);
+ g.fillStyle='#1a1820';g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.lineTo(c.x,c.y);g.lineTo(d.x,d.y);g.fill();
+ // 濕地反光：路燈拉長的光條（碎的）
+ lights.forEach(l=>{if(l.z>60)return;const p=P(l.side*(LANE*1.5+2.2),l.z),q=P(l.side*(LANE*1.5+1.2),l.z);const len=(H-p.y)*.5;
+  const gg=g.createLinearGradient(0,q.y,0,q.y+len);gg.addColorStop(0,l.c+'55');gg.addColorStop(1,l.c+'00');g.fillStyle=gg;
+  for(let k=0;k<4;k++){g.fillRect(q.x-q.s*.25+k*q.s*.12-q.s*.2,q.y+k*len*.18,q.s*.08,len*.14);}});
+ // 紅色路緣
+ for(const s of[-1,1]){const e1=P(s*(LANE*1.5+1.2),90),e2=P(s*(LANE*1.5+1.2),1.3),e3=P(s*(LANE*1.5+1.45),1.3),e4=P(s*(LANE*1.5+1.45),90);g.fillStyle='#5a1020';g.beginPath();g.moveTo(e1.x,e1.y);g.lineTo(e2.x,e2.y);g.lineTo(e3.x,e3.y);g.lineTo(e4.x,e4.y);g.fill();}
+ // 車道虛線
+ g.fillStyle='rgba(235,235,240,.75)';for(const lx of[-LANE/2,LANE/2])for(let z=1.5-dash+6;z<90;z+=6){const p1=P(lx-.07,z),p2=P(lx+.07,z),p3=P(lx+.07,z+2.6),p4=P(lx-.07,z+2.6);g.beginPath();g.moveTo(p1.x,p1.y);g.lineTo(p2.x,p2.y);g.lineTo(p3.x,p3.y);g.lineTo(p4.x,p4.y);g.fill();}
+ // 路燈柱和光
+ lights.slice().sort((a,b)=>b.z-a.z).forEach(l=>{if(l.z>90)return;const p=P(l.side*(LANE*1.5+2.4),l.z);const top=p.y-p.s*5.2;g.strokeStyle='rgba(90,90,100,.8)';g.lineWidth=Math.max(1,p.s*.12);g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x,top);g.stroke();
+  const rr=Math.max(2,p.s*.5);const glow=g.createRadialGradient(p.x,top,0,p.x,top,rr*3);glow.addColorStop(0,l.c);glow.addColorStop(.25,l.c+'66');glow.addColorStop(1,l.c+'00');g.fillStyle=glow;g.beginPath();g.arc(p.x,top,rr*3,0,7);g.fill();});
+}
+function box(x,z,w,h,col,top){const p=P(x,z);const ww=w*p.s,hh=h*p.s;g.fillStyle=col;g.fillRect(p.x-ww/2,p.y-hh,ww,hh);return{p,ww,hh};}
+function drawCar(o,col){const p=P(o.x,o.z);const w=1.8*p.s,h=1.45*p.s;
+ g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.ellipse(p.x,p.y,w*.62,w*.1,0,0,7);g.fill();
+ g.fillStyle=col;g.beginPath();g.roundRect(p.x-w/2,p.y-h*.62,w,h*.5,w*.06);g.fill();
+ g.fillStyle=col;g.beginPath();g.roundRect(p.x-w*.38,p.y-h,w*.76,h*.42,w*.08);g.fill();
+ g.fillStyle='#22262e';g.fillRect(p.x-w*.33,p.y-h*.93,w*.66,h*.3);
+ g.fillStyle='#ff2a3a';g.fillRect(p.x-w*.47,p.y-h*.5,w*.16,h*.07);g.fillRect(p.x+w*.31,p.y-h*.5,w*.16,h*.07);
+ g.fillStyle='#e8e8ea';g.fillRect(p.x-w*.12,p.y-h*.32,w*.24,h*.08);
+ g.fillStyle='#0a0a0c';g.fillRect(p.x-w*.46,p.y-h*.14,w*.16,h*.14);g.fillRect(p.x+w*.3,p.y-h*.14,w*.16,h*.14);
+ // 紅光倒影
+ g.fillStyle='rgba(255,40,60,.18)';g.fillRect(p.x-w*.47,p.y,w*.16,h*.4);g.fillRect(p.x+w*.31,p.y,w*.16,h*.4);
+ return {p,w,h};}
+function drawDoor(o){const c=drawCar(o,'#c9ccd2');const p=c.p;const dw=1.15*o.phase*p.s,dh=c.h*.55;const sx=p.x-o.side*c.w/2;
+ g.fillStyle='#b4b8bf';g.beginPath();g.moveTo(sx,p.y-c.h*.62);g.lineTo(sx-o.side*dw,p.y-c.h*.66);g.lineTo(sx-o.side*dw,p.y-c.h*.12);g.lineTo(sx,p.y-c.h*.1);g.fill();
+ g.fillStyle='rgba(30,36,46,.9)';g.beginPath();g.moveTo(sx,p.y-c.h*.95);g.lineTo(sx-o.side*dw*.9,p.y-c.h*.9);g.lineTo(sx-o.side*dw,p.y-c.h*.66);g.lineTo(sx,p.y-c.h*.62);g.fill();
+ if(o.phase>0&&o.phase<1){g.fillStyle='#ffcc33';g.font=`900 ${Math.max(12,p.s*.5)}px "Noto Sans TC"`;g.textAlign='center';g.fillText('！',sx-o.side*dw*.5,p.y-c.h*1.1);} }
+function drawWalker(o){const p=P(o.x,o.z);const s=p.s;const sw=Math.sin(o.walk*9);
+ g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.ellipse(p.x,p.y,s*.35,s*.07,0,0,7);g.fill();
+ g.strokeStyle='#2b2f3a';g.lineWidth=s*.16;g.lineCap='round';g.beginPath();g.moveTo(p.x,p.y-s*.9);g.lineTo(p.x+sw*s*.22,p.y);g.moveTo(p.x,p.y-s*.9);g.lineTo(p.x-sw*s*.22,p.y);g.stroke();
+ g.fillStyle='#e9e3d0';g.beginPath();g.roundRect(p.x-s*.22,p.y-s*1.55,s*.44,s*.7,s*.1);g.fill(); // 雨衣
+ g.fillStyle='#d9b28a';g.beginPath();g.arc(p.x,p.y-s*1.7,s*.16,0,7);g.fill();
+ g.strokeStyle='#14161c';g.lineWidth=s*.04;g.beginPath();g.moveTo(p.x+s*.18,p.y-s*1.4);g.lineTo(p.x+s*.18,p.y-s*2.15);g.stroke();
+ g.fillStyle='#e4002b';g.beginPath();g.ellipse(p.x+s*.18,p.y-s*2.15,s*.45,s*.16,0,Math.PI,0);g.fill(); // 紅傘
+}
+function drawCone(o){const p=P(o.x,o.z);const s=p.s;g.fillStyle='#ff6a1a';g.beginPath();g.moveTo(p.x,p.y-s*.75);g.lineTo(p.x+s*.28,p.y);g.lineTo(p.x-s*.28,p.y);g.fill();
+ g.fillStyle='#f1f1f1';g.fillRect(p.x-s*.17,p.y-s*.42,s*.34,s*.1);g.fillStyle='#222';g.fillRect(p.x-s*.34,p.y-s*.05,s*.68,s*.06);}
+function drawCoin(o){const p=P(o.x,o.z);const s=p.s;const y=p.y-s*.7+Math.sin((o.z+t*6))*s*.06;const sq=Math.abs(Math.cos(t*4+o.z));
+ const gl=g.createRadialGradient(p.x,y,0,p.x,y,s*.6);gl.addColorStop(0,'rgba(255,210,80,.5)');gl.addColorStop(1,'rgba(255,210,80,0)');g.fillStyle=gl;g.beginPath();g.arc(p.x,y,s*.6,0,7);g.fill();
+ g.fillStyle='#ffcf3f';g.beginPath();g.ellipse(p.x,y,s*.26*sq+1,s*.26,0,0,7);g.fill();g.fillStyle='#e0a400';g.beginPath();g.ellipse(p.x,y,s*.16*sq+.5,s*.16,0,0,7);g.fill();}
+function drawScooter(){ // 騎士後視：黯夜紫＋灰、X 形紅尾燈
+ const p=P(px,PZ);const s=p.s;const lean=(lane*LANE-px)*-0.12;
+ g.save();g.translate(p.x,p.y);g.rotate(lean);
+ g.fillStyle='rgba(0,0,0,.5)';g.beginPath();g.ellipse(0,0,s*.6,s*.1,0,0,7);g.fill();
+ // 紅光倒影
+ const rf=g.createLinearGradient(0,0,0,s*1.2);rf.addColorStop(0,'rgba(255,30,60,.35)');rf.addColorStop(1,'rgba(255,30,60,0)');g.fillStyle=rf;g.fillRect(-s*.18,0,s*.36,s*1.2);
+ g.fillStyle='#0d0d10';g.beginPath();g.roundRect(-s*.13,-s*.62,s*.26,s*.62,s*.08);g.fill(); // 後輪
+ g.fillStyle='#2a2833';g.beginPath();g.moveTo(-s*.42,-s*.62);g.lineTo(s*.42,-s*.62);g.lineTo(s*.3,-s*1.02);g.lineTo(-s*.3,-s*1.02);g.fill(); // 車尾
+ g.fillStyle='#3b2a55';g.beginPath();g.moveTo(-s*.42,-s*.62);g.lineTo(-s*.3,-s*1.02);g.lineTo(-s*.1,-s*1.02);g.lineTo(-s*.18,-s*.62);g.fill();g.beginPath();g.moveTo(s*.42,-s*.62);g.lineTo(s*.3,-s*1.02);g.lineTo(s*.1,-s*1.02);g.lineTo(s*.18,-s*.62);g.fill();
+ g.strokeStyle='#ff1838';g.lineWidth=s*.07;g.shadowColor='#ff1838';g.shadowBlur=s*.6;g.beginPath();g.moveTo(-s*.32,-s*.92);g.lineTo(-s*.08,-s*.78);g.moveTo(s*.32,-s*.92);g.lineTo(s*.08,-s*.78);g.stroke();g.shadowBlur=0;
+ g.fillStyle='#d8d8dc';g.fillRect(-s*.14,-s*.6,s*.28,s*.13); // 空白車牌
+ // 騎士
+ g.fillStyle='#121216';g.beginPath();g.roundRect(-s*.36,-s*1.85,s*.72,s*.9,s*.18);g.fill();
+ g.fillStyle='#1b1b20';g.beginPath();g.roundRect(-s*.5,-s*1.72,s*.18,s*.55,s*.08);g.roundRect(s*.32,-s*1.72,s*.18,s*.55,s*.08);g.fill();
+ g.fillStyle='#0b0b0e';g.beginPath();g.arc(0,-s*2.1,s*.27,0,7);g.fill();g.fillStyle='rgba(255,255,255,.12)';g.beginPath();g.arc(-s*.08,-s*2.2,s*.1,0,7);g.fill();
+ g.fillStyle='#e4002b';g.fillRect(-s*.36,-s*1.5,s*.72,s*.035);
+ // 後照鏡
+ g.fillStyle='#16161a';g.fillRect(-s*.75,-s*1.75,s*.2,s*.1);g.fillRect(s*.55,-s*1.75,s*.2,s*.1);
+ g.restore();}
+function drawRain(){g.strokeStyle='rgba(200,210,230,.22)';g.lineWidth=1;g.beginPath();rain.forEach(r=>{const x=r.x*W,y=r.y*H;g.moveTo(x,y);g.lineTo(x-2,y+r.l*(1+speed/40));});g.stroke();}
+function render(){g.save();if(shake>0)g.translate((Math.random()-.5)*14*shake,(Math.random()-.5)*14*shake);
+ sky();road();
+ const list=objs.slice().sort((a,b)=>b.z-a.z);let drewP=false;
+ for(const o of list){if(!drewP&&o.z<PZ){drawScooter();drewP=true;}
+  if(o.coin)drawCoin(o);else if(o.ty.k==='door')drawDoor(o);else if(o.ty.k==='walker')drawWalker(o);else if(o.ty.k==='cutter')drawCar(o,'#5f6470');else drawCone(o);}
+ if(!drewP)drawScooter();
+ drawRain();
+ // 速度感：畫面邊緣拖影
+ if(st==='play'){const a=Math.min(.35,(speed-14)/60);const vg=g.createRadialGradient(W/2,H*.6,H*.3,W/2,H*.6,H*.9);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,`rgba(0,0,0,${.45+a})`);g.fillStyle=vg;g.fillRect(0,0,W,H);}
+ g.restore();}
+let lastMile=0;
+function loop(ts){const dt=Math.min(.05,(ts-(lastTs||ts))/1000);lastTs=ts;update(dt);render();
+ if(st==='play'){const m=Math.floor(dist/500);if(m>lastMile){lastMile=m;toast(m*500+' m！越騎越快');}}else lastMile=0;
+ requestAnimationFrame(loop);}
+reset();speed=14;requestAnimationFrame(loop);
+// 開始畫面後面也讓路在跑
+(function idle(){if(st==='start'){dash=(dash+.3)%6;lights.forEach(l=>{l.z-=.3;if(l.z<2)l.z+=160;});}requestAnimationFrame(idle);})();
+</script></body></html>

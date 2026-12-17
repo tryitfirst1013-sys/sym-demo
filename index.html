@@ -1,0 +1,160 @@
+<!doctype html>
+<!-- 三陽 JET SL+ 158 官網改版打樣（提案用，非官方）｜2026-12-17
+     手感 B 產品網站：字 cubic-bezier(.25,.1,.25,1)、大塊畫面 cubic-bezier(.455,.03,.515,.955)
+     字出自 https://tw.sym-global.com/jetsl158 、/about（2026-12-16 讀） -->
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JET SL+ 158｜馭望 競化（提案打樣）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@500;900&display=swap" rel="stylesheet">
+<style>
+:root{--red:#e4002b;--ink:#f3f1f5;--dim:rgba(243,241,245,.62);--bg:#07060b;--ez:cubic-bezier(.25,.1,.25,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg)}body{color:var(--ink);font-family:"Noto Sans TC",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.num,.en{font-family:"Barlow Condensed","Noto Sans TC",sans-serif}
+nav{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:18px 4vw;background:linear-gradient(rgba(0,0,0,.55),transparent)}
+nav .brand{font:700 20px/1 "Barlow Condensed";letter-spacing:.12em}
+nav .brand b{color:var(--red)}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;margin-left:22px;opacity:.85}
+nav .cta{border:1px solid var(--red);padding:8px 16px;border-radius:2px}
+.scene{position:relative}
+.stick{position:sticky;top:0;height:100vh;overflow:hidden}
+.stick video,.stick img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,6,11,.72) 0%,rgba(7,6,11,.2) 45%,transparent 70%)}
+.blk{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+.t{position:absolute;opacity:0;transform:translateY(24px);transition:opacity .7s var(--ez),transform .7s var(--ez)}
+.t.on{opacity:1;transform:none}
+.kicker{font:700 clamp(16px,1.6vw,22px)/1 "Barlow Condensed";letter-spacing:.3em;color:var(--dim)}
+h1,h2{font-weight:900;letter-spacing:.04em;line-height:1.05}
+h1{font-size:clamp(48px,8vw,128px)}h2{font-size:clamp(36px,5.4vw,84px)}
+.bar{display:block;height:4px;width:0;background:var(--red);margin-top:18px;transition:width .9s var(--ez) .35s}
+.on .bar{width:120px}
+.left{left:6vw;top:50%;transform:translateY(calc(-50% + 24px))}.left.on{transform:translateY(-50%)}
+.stats{left:6vw;bottom:12vh;display:flex;gap:5vw}
+.stat .num{font-size:clamp(56px,7vw,112px);font-weight:700;line-height:1}
+.stat .num small{font-size:.38em;margin-left:6px;color:var(--dim)}
+.stat p{font-size:14px;color:var(--dim);margin-top:6px}
+.call{position:absolute;opacity:0;transition:opacity .5s var(--ez)}
+.call.on{opacity:1}
+.call .dot{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 0 6px rgba(228,0,43,.25);transform:translate(-50%,-50%)}
+.call .line{position:absolute;height:1px;background:rgba(255,255,255,.6);transform-origin:0 0}
+.call .lab{position:absolute;width:260px;font-size:15px;line-height:1.5;background:rgba(7,6,11,.72);border-left:3px solid var(--red);padding:10px 14px;backdrop-filter:blur(4px)}
+.call .lab b{display:block;font-size:17px;margin-bottom:2px}
+.prog{position:fixed;right:22px;top:50%;transform:translateY(-50%);z-index:20;display:flex;flex-direction:column;gap:10px}
+.prog i{display:block;width:3px;height:26px;background:rgba(255,255,255,.25)}.prog i.on{background:var(--red)}
+.end{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12vh 6vw;background:radial-gradient(ellipse at 50% 30%,#1a1424,#07060b 70%)}
+.end h2{margin:14px 0 26px}
+.specs{display:grid;grid-template-columns:repeat(3,minmax(120px,1fr));gap:4vw;margin:40px 0 56px}
+.specs .num{font-size:clamp(40px,5vw,72px);font-weight:700}
+.specs p{color:var(--dim);font-size:14px}
+.btns a{display:inline-block;margin:6px 10px;padding:16px 34px;font-size:17px;font-weight:500;text-decoration:none;color:#fff;background:var(--red);border-radius:2px}
+.btns a.ghost{background:transparent;border:1px solid rgba(255,255,255,.5)}
+.note{margin-top:48px;font-size:12px;color:rgba(255,255,255,.35)}
+@media (max-width:760px){
+ .stats{gap:7vw;bottom:10vh}.call .lab{width:180px;font-size:12px}.call .lab b{font-size:14px}
+ .shade{background:linear-gradient(0deg,rgba(7,6,11,.8) 0%,rgba(7,6,11,.1) 55%)}
+ .left{top:auto;bottom:16vh;transform:translateY(24px)}.left.on{transform:none}
+ nav a:not(.cta){display:none}.prog{display:none}
+}
+@media (prefers-reduced-motion:reduce){.t,.call,.bar{transition:none}}
+</style></head>
+<body>
+<nav><div class="brand en">SYM <b>JET SL+</b> 158</div><div><a href="#ride">騎乘</a><a href="#tech">科技</a><a href="#end">規格</a><a class="cta" href="#end">經銷商查詢</a></div></nav>
+<div class="prog"><i></i><i></i><i></i><i></i></div>
+
+<!-- 段 1–2：雨夜騎乘（影片跟著捲動） -->
+<section class="scene" id="ride" style="height:560vh" data-video="v1">
+ <div class="stick">
+  <video id="v1" src="media/ride.mp4" poster="media/ride_poster.jpg" muted playsinline preload="auto"></video>
+  <div class="shade"></div>
+  <div class="t left" data-in="0" data-out=".14"><div class="kicker">SYM・JET SL+ 158</div><h1>馭望 競化</h1><span class="bar"></span></div>
+  <div class="t left" data-in=".3" data-out=".62"><div class="kicker en">RACING DNA</div><h2>承襲賽事基因</h2><span class="bar"></span></div>
+  <div class="t stats" data-in=".38" data-out=".62">
+   <div class="stat"><div class="num"><span data-count="123">0</span><small>kg</small></div><p>整備重量</p></div>
+   <div class="stat"><div class="num"><span data-count="46.4" data-dec="1">0</span><small>°</small></div><p>同級最大傾角</p></div>
+   <div class="stat"><div class="num"><span data-count="158">0</span><small>cc</small></div><p>排氣量</p></div>
+  </div>
+  <div class="blk" data-fade=".9"></div>
+ </div>
+</section>
+
+<!-- 段 3–5：拆開來看 -->
+<section class="scene" id="tech" style="height:520vh" data-td>
+ <div class="stick">
+  <img class="bg" id="td1" src="media/td1.jpg" alt="">
+  <img class="bg" id="td3" src="media/td3.jpg" alt="" style="opacity:0">
+  <img class="bg" id="td4" src="media/td4.jpg" alt="" style="opacity:0">
+  <div class="shade" style="opacity:.6"></div>
+  <div class="t left" data-in=".02" data-out=".2"><div class="kicker en">UNSEAL</div><h2>動力封印解放</h2><span class="bar"></span></div>
+  <div class="t" style="left:6vw;top:12vh" data-in=".28" data-out=".72"><div class="kicker en">TRACK-READY</div><h2 style="font-size:clamp(28px,3.4vw,52px)">賽道化免加工</h2></div>
+  <div id="calls"></div>
+  <div class="t" style="left:6vw;bottom:8vh" data-in=".8" data-out="1.1"><div class="kicker en">LEAN ANGLE</div><h2>同級最大傾角 <span class="num" style="color:var(--red)">46.4°</span></h2><span class="bar"></span></div>
+ </div>
+</section>
+
+<!-- 段 6–7：往 101 騎遠 -->
+<section class="scene" style="height:320vh" data-video="v2">
+ <div class="stick">
+  <video id="v2" src="media/away.mp4" muted playsinline preload="auto"></video>
+  <div class="shade" style="background:linear-gradient(0deg,rgba(7,6,11,.75),transparent 55%)"></div>
+  <div class="t" style="left:0;right:0;bottom:16vh;text-align:center" data-in=".35" data-out="1.1"><div class="kicker">START YOUR MILES</div><h2>一輩子，一定要環島一次！</h2></div>
+ </div>
+</section>
+
+<!-- 段 9：規格、試乘、經銷 -->
+<section class="end" id="end">
+ <div class="kicker">SYM・JET SL+ 158</div>
+ <h2>人因幾何全面優化</h2>
+ <div class="specs">
+  <div><div class="num">123<small style="font-size:.4em"> kg</small></div><p>整備重量</p></div>
+  <div><div class="num">46.4<small style="font-size:.4em">°</small></div><p>同級最大傾角</p></div>
+  <div><div class="num">268<small style="font-size:.4em"> mm</small></div><p>前浮動碟盤</p></div>
+ </div>
+ <div class="btns"><a href="https://tw.sym-global.com/jetsl158">預約試乘</a><a class="ghost" href="https://tw.sym-global.com/">經銷商查詢</a></div>
+ <div class="btns" style="margin-top:10px"><a class="ghost" href="game.html">玩 JET 雨夜閃避挑戰 →</a></div>
+ <p class="note">提案打樣，非三陽官方網站。畫面為 AI 生成示意；文字與規格出自三陽官網 JET SL+ 158 車款頁。</p>
+</section>
+
+<script>
+// 說明線：位置是 td3.jpg 圖上的百分比（16:9 原圖，cover 時換算）
+const CALLS=[
+ {x:48.5,y:44.5,dx:-60,dy:-220,b:'FA7 輕量高剛性競技化車架',p:'車架重量大幅減輕 10%',at:.32},
+ {x:64,y:55.6,dx:280,dy:-120,b:'汽缸頭優化',p:'進氣流量提升 20%｜排氣流量提升 18%',at:.4},
+ {x:59.4,y:62.6,dx:60,dy:170,b:'競能電驅 ZRSG3.0 系統',p:'',at:.48},
+ {x:30.7,y:66,dx:-120,dy:150,b:'同級最大浮動碟盤',p:'前 268mm／後 220mm，制動性能提升 29%',at:.56},
+ {x:56,y:48.7,dx:30,dy:-270,b:'IMU 偵測',p:'彎道 TCS／彎道 ABS／ALC 防浮舉（限 C-TCS 版）',at:.62}];
+const callsEl=document.getElementById('calls');
+CALLS.forEach(c=>{const d=document.createElement('div');d.className='call';d.innerHTML='<span class="dot"></span><span class="line"></span><div class="lab"><b>'+c.b+'</b>'+c.p+'</div>';callsEl.appendChild(d);c.el=d;});
+function placeCalls(){const W=innerWidth,H=innerHeight,ir=16/9;let w,h,ox,oy;if(W/H>ir){w=W;h=W/ir;ox=0;oy=(H-h)/2}else{h=H;w=H*ir;oy=0;ox=(W-w)/2}
+ const s=W<760?.55:1;
+ CALLS.forEach(c=>{const x=ox+w*c.x/100,y=oy+h*c.y/100,dx=c.dx*s,dy=c.dy*s;const dot=c.el.querySelector('.dot'),ln=c.el.querySelector('.line'),lb=c.el.querySelector('.lab');
+  dot.style.left=x+'px';dot.style.top=y+'px';const L=Math.hypot(dx,dy),a=Math.atan2(dy,dx);ln.style.left=x+'px';ln.style.top=y+'px';ln.style.width=L+'px';ln.style.transform='rotate('+a+'rad)';
+  let lx=x+dx,ly=y+dy;if(dx<0)lx-=lb.offsetWidth;ly-=lb.offsetHeight/2;lx=Math.max(8,Math.min(W-lb.offsetWidth-8,lx));ly=Math.max(70,Math.min(H-lb.offsetHeight-8,ly));lb.style.left=lx+'px';lb.style.top=ly+'px';});}
+addEventListener('resize',placeCalls);
+// 捲動進度
+const scenes=[...document.querySelectorAll('.scene')],prog=[...document.querySelectorAll('.prog i')];
+function progress(el){const r=el.getBoundingClientRect();const total=el.offsetHeight-innerHeight;return Math.min(1,Math.max(0,-r.top/total));}
+const counted=new WeakSet();
+function count(el){if(counted.has(el))return;counted.add(el);const to=+el.dataset.count,dec=+(el.dataset.dec||0),t0=performance.now();
+ (function f(t){const p=Math.min(1,(t-t0)/1100),e=1-Math.pow(1-p,3);el.textContent=(to*e).toFixed(dec);if(p<1)requestAnimationFrame(f)})(t0);}
+// 影片：目標時間平滑追上，避免一頓一頓
+const vids={};document.querySelectorAll('video').forEach(v=>{vids[v.id]={v,target:0,cur:0,busy:false};v.addEventListener('seeked',()=>vids[v.id].busy=false);v.pause();
+ // 整支先下載進記憶體再播：任何主機都能任意跳格，捲動不會等網路
+ fetch(v.getAttribute('src')).then(r=>r.blob()).then(b=>{v.src=URL.createObjectURL(b);v.load();}).catch(()=>{});});
+function tick(){
+ const y=scrollY;let active=0;
+ scenes.forEach((s,i)=>{const p=progress(s);const r=s.getBoundingClientRect();if(r.top<innerHeight*.5&&r.bottom>innerHeight*.5)active=i;
+  s.querySelectorAll('.t').forEach(t=>{const on=p>=+t.dataset.in&&p<+t.dataset.out;t.classList.toggle('on',on);if(on)t.querySelectorAll('[data-count]').forEach(count);});
+  const blk=s.querySelector('.blk');if(blk){const f=+blk.dataset.fade;blk.style.opacity=Math.max(0,(p-f)/(1-f));}
+  if(s.dataset.video){const o=vids[s.dataset.video];if(o&&o.v.duration)o.target=p*(o.v.duration-.05);}
+  if(s.hasAttribute('data-td')){const a=document.getElementById('td3'),b=document.getElementById('td4'),one=document.getElementById('td1');
+   const k=Math.min(1,Math.max(0,(p-.18)/.1));a.style.opacity=k;one.style.transform='scale('+(1+p*.08)+')';
+   const k2=Math.min(1,Math.max(0,(p-.72)/.08));b.style.opacity=k2;b.style.transform='scale('+(1+Math.max(0,p-.72)*.15)+')';
+   CALLS.forEach(c=>c.el.classList.toggle('on',p>=c.at&&p<.72));}
+ });
+ prog.forEach((e,i)=>e.classList.toggle('on',i===active));
+ Object.values(vids).forEach(o=>{o.cur+=(o.target-o.cur)*.18;if(!o.busy&&o.v.readyState>=1&&Math.abs(o.v.currentTime-o.cur)>1/30){o.busy=true;o.v.currentTime=o.cur;}});
+ requestAnimationFrame(tick);}
+(document.fonts?Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]):Promise.resolve()).then(()=>{placeCalls();tick();});
+</script>
+</body></html>
